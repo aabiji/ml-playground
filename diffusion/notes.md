@@ -26,3 +26,10 @@ p(x_1) > p(x_2) tells us that samples are more likely to land in a small window 
 
 **Questions**:
 - Can we control what we sample when using Annealed Langevin?
+
+---
+
+[Denoising Diffusion Probabilistic Models](https://arxiv.org/pdf/2006.11239)
+[Score-Based Generative Modeling through Stochastic Differential Equations](https://arxiv.org/pdf/2011.13456)
+[An Introduction to Flow Matching and Diffusion Models](https://arxiv.org/pdf/2506.02070)
+[From Autoencoder to Beta-VAE](https://lilianweng.github.io/posts/2018-08-12-vae/)

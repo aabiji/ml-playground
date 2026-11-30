@@ -1,8 +1,0 @@
-- Curious about optimizers: has something like ScaledAdam been applied to other problems?
-  - [AdamW](https://arxiv.org/pdf/1711.05101)
-  - [u-µP](https://arxiv.org/pdf/2407.17465v3)
-- Catch up on RoPE improvements, [YaRN](https://arxiv.org/pdf/2309.00071), etc
-- Can we improve gradient descent?
-  - [EGGROLL paper](https://arxiv.org/abs/2511.16652)
-- Study how nanochat is implemented and try to train my own llm that actually has coherent inference
-- Read [famous Papers](https://papers.baulab.info/)

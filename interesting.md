@@ -1,0 +1,14 @@
+- Curious about optimizers: has something like ScaledAdam been applied to other problems?
+  - [AdamW](https://arxiv.org/pdf/1711.05101)
+  - [u-µP](https://arxiv.org/pdf/2407.17465v3)
+- Catch up on RoPE improvements, [YaRN](https://arxiv.org/pdf/2309.00071), etc
+- Can we improve gradient descent?
+  - [EGGROLL paper](https://arxiv.org/abs/2511.16652)
+- Read [famous Papers](https://papers.baulab.info/)
+- [Dr Paul Henderson](https://www.pmh47.net/) does some really interesting work
+- [Complete virtual unwrapping and reading of a rolled Herculaneum papyrus](https://arxiv.org/pdf/2606.29085)
+- [Vesuvius challenge](https://scrollprize.org/)
+- gaussian splatting app through the entire campus for an interactive walkable map
+- self supervised automatic speech recognition (really I just feel bad for ditching my asr project because of poor coding habits): goal of targeting low resource languages, languages like pidgin English with a lot of code switching, etc
+- VAE, DDPM, DiT and generative modelling in general
+- DQN on cartpole, PPO from scratch
