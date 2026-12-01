@@ -8,7 +8,18 @@
 - [Dr Paul Henderson](https://www.pmh47.net/) does some really interesting work
 - [Complete virtual unwrapping and reading of a rolled Herculaneum papyrus](https://arxiv.org/pdf/2606.29085)
 - [Vesuvius challenge](https://scrollprize.org/)
-- gaussian splatting app through the entire campus for an interactive walkable map
-- self supervised automatic speech recognition (really I just feel bad for ditching my asr project because of poor coding habits): goal of targeting low resource languages, languages like pidgin English with a lot of code switching, etc
-- VAE, DDPM, DiT and generative modelling in general
+- Gaussian splatting app through the entire campus for an interactive walkable map
 - DQN on cartpole, PPO from scratch
+- VAE, DDPM, DiT and generative modelling in general
+  - **Interesting applications**:
+    - anomaly detection -> if an input has a low probability of being sampled from the distribution it must be a fake!
+    - image, video, audio generation (as a form of augmentation, as a product, etc)
+  - Good resources:
+    - [Diffusion Transformers (ViT, DiT, MMDiT)](https://www.youtube.com/watch?v=jNPmSjrxGtY)
+    - [The physics behind diffusion models](https://www.youtube.com/watch?v=R0uMcXsfo2o)
+    - [Denoising Diffusion Probabilistic Models](https://arxiv.org/pdf/2006.11239)
+    - [Score-Based Generative Modeling through Stochastic Differential Equations](https://arxiv.org/pdf/2011.13456)
+    - [An Introduction to Flow Matching and Diffusion Models](https://arxiv.org/pdf/2506.02070)
+    - [From Autoencoder to Beta-VAE](https://lilianweng.github.io/posts/2018-08-12-vae/)
+    - [Variational autoencoders](https://mbernste.github.io/posts/vae/)
+    - [EBMs and Diffusion: The tradeoff between scale and structure](https://www.calvinjames.xyz/blog/ebms-and-diffusion/)

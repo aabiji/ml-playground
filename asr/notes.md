@@ -1,18 +1,26 @@
-**Note: I've stopped working on this project for the time being. The code in scratch.py is very buggy and incomplete.**
+**Project plan**
+1. Build baseline: 4x conv sampling in time, 4 unidirectional LSTM layers, a linear layer and a CTC head
+   This model architecture *should* work, so if I don't get near zero loss after training on the librispeech dataset then I know that I have a bug somewhere.
+   - [Understanding LSTMs](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)
+   - [Gated Recurrent Networks](https://d2l.ai/chapter_recurrent-modern/lstm.html)
+   - [Normalizing spectrograms](https://colab.research.google.com/github/enzokro/clck10/blob/master/_notebooks/2020-09-10-Normalizing-spectrograms-for-deep-learning.ipynb#scrollTo=aLzqadxw2sPM)
+   - Improved data pipeline: load samples from librispeech, convert to mel spectrogram,
+                             apply specaugment to spectrograms, normalize spectrograms,
+                             pad spectrograms together for batched processing
+2. Basic Conformer model to compare against the baseline.
+  - [Original paper](https://arxiv.org/pdf/2005.08100)
+  - 8x downsampling instead of 4x since time frames are mostly redundant anyways
+  - Causal convolutions and a limited left-context attention mask
+  - Pre-norm and rotary positional embeddings
 
-
-Questions:
-- How should I be normalizing spectrograms?
-- What's transducers? I'm assuming it's better than CTC?
-- What's beam search?
-- Would it be better to train from scratch or distill an existing model?
+**Questions**
+- How to normalize spectrograms?
+- What is RNN-T? What is beam search?
 - How do the models handle varying noise levels? How can that be improved?
-- Are these models sample efficient? How can they be made more sample efficient?
-- Can these models also determine who is speaking (speaker diarization)?
-- Can we get fast and coherent ctc without an external language model?
-- How about text to speech? SSL for ASR models?
+- Can we train the models in a self-supervised manner without enormous datasets?
+- How will the model react to rapid code switching during a transcript?
+- How can one separate speech from background noise?
 
-## Concepts
 **Mel spectrograms**
 
 - A signal needs to be sampled at a rate $f_s \geq 2 f_{max}$ in order to avoid distortions.
@@ -56,7 +64,7 @@ Questions:
         5. Then use the resulting thin-plate spin to bilinearly interpolate each pixel on the souce image
            So, the tiny regularization benefits derived from doing time warping is just not worth its comical inefficiency.
 
-**CTC**
+**[CTC](https://distill.pub/2017/ctc/)**
 
 - A speech recognition model takes audio $X$, splits it into $T$ frames and at each frame outputs a probability distribution $p_t(\cdot | X)$ over a vocabulary $V$ that includes a special blank token $\epsilon$. The goal is to produce a transcript $Y = \{ y_1, y_2, ... y_N \}$. The problem is that we don't know which frames correspond to which tokens. Training with ordinary cross-entropy would require a label for each frame, which is normally not present. Phoneme duration varies with the speaker's speed, emotion and accent, so the model may emit the same token over several consecutive frames. Many frame-level token sequences, which are referred to as alignments, can therefore correspond to the same transcript when a function $B$ merges consecutively repeated tokens and removes blanks.
 
@@ -76,4 +84,3 @@ Each cell in the grid contains $\alpha$, the total probability of all paths that
 - Skimming through icefall's code, there is a clear difference between what they do and what the paper describes (ex: stride for the first convolution in ConvEmbed). The best way to understand a paper is to read it and the authors code!
 - Each encoder layer has a different embedding dimension, so each layer either truncates the input or pads it to reach its own internal embedding size. I'm quite shocked that you can get away with that....
 - Using feature masks to mask out random embedding values between dimension 256 and dimension 384 during training. Is this just a form of location specific dropout?
-  TODO: read [this](https://www.emergentmind.com/topics/masked-input-regularization-mir)
