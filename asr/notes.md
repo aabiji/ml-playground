@@ -1,32 +1,34 @@
 **Project plan**
-1. Build baseline: 4x conv sampling in time, 4 unidirectional LSTM layers, a linear layer and a CTC head
+- [x] Load LibriSpeech dataset and perform normalization and spec augment properly.
+   - [Spectrogram Input Normalization in Neural Networks](https://danielsdiscoveries.wordpress.com/2017/09/29/spectrogram-input-normalisation-for-neural-networks/)
+
+2. Build baseline: 4x conv sampling in time, 4 unidirectional LSTM layers, a linear layer and a CTC head
    This model architecture *should* work, so if I don't get near zero loss after training on the librispeech dataset then I know that I have a bug somewhere.
    - [Understanding LSTMs](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)
    - [Gated Recurrent Networks](https://d2l.ai/chapter_recurrent-modern/lstm.html)
-   - [Normalizing spectrograms](https://colab.research.google.com/github/enzokro/clck10/blob/master/_notebooks/2020-09-10-Normalizing-spectrograms-for-deep-learning.ipynb#scrollTo=aLzqadxw2sPM)
+   - [Squeezeformer](https://arxiv.org/pdf/2206.00888)
    - Improved data pipeline: load samples from librispeech, convert to mel spectrogram,
                              apply specaugment to spectrograms, normalize spectrograms,
                              pad spectrograms together for batched processing
-2. Basic Conformer model to compare against the baseline.
+3. Basic Conformer model to compare against the baseline.
   - [Original paper](https://arxiv.org/pdf/2005.08100)
   - 8x downsampling instead of 4x since time frames are mostly redundant anyways
   - Causal convolutions and a limited left-context attention mask
   - Pre-norm and rotary positional embeddings
 
 **Questions**
-- How to normalize spectrograms?
-- What is RNN-T? What is beam search?
-- How do the models handle varying noise levels? How can that be improved?
+- What is RNN-T?
+- What is beam search?
 - Can we train the models in a self-supervised manner without enormous datasets?
 - How will the model react to rapid code switching during a transcript?
-- How can one separate speech from background noise?
+- How well do models interpret speech in noisy environments?
+  Could that be improved using methods that remove background noise?
 
 **Mel spectrograms**
 
-- A signal needs to be sampled at a rate $f_s \geq 2 f_{max}$ in order to avoid distortions.
-- Since most phonetic information lies below 8 Hz, a common sample rate for speech is 16 kHz.
+- A signal needs to be sampled at a rate $f_s \geq 2 f_{max}$ in order to avoid distortions. Since most phonetic information lies below 8 Hz, a common sample rate for speech is 16 kHz.
 - Larger STFT windows increase frequency resolution but lower temporal resolution. In other words, a larger STFT window allows for more fine grained frequency bins, but each frame will
-  cover a larger time frame, blurring rapid changes. The opposite is also true. Given this tradeoff, a common window size is 25 ms.
+  cover a larger time frame, blurring rapid changes. The opposite is also true. Given this tradeoff, a common window size is 25 ms, or 400 samples per second.
 - The x-axis of a MEL spectrogram represents time while its y-axis displays MEL bands. Band group frequencies scale linearly beneath 1000 Hz and logarithmically above, matching how the human ear perceives sound.
 
 **SpecAugment**
@@ -62,13 +64,13 @@
         3. Compute polynomial for each position $N x N$
         4. Compute $\phi$ for each position and weight into an $M x N x N$ tensor, multiply by broadcasted weights, sum across M to get a $N x N$ matrix, add polynomial
         5. Then use the resulting thin-plate spin to bilinearly interpolate each pixel on the souce image
-           So, the tiny regularization benefits derived from doing time warping is just not worth its comical inefficiency.
+           The tiny regularization benefits derived from doing time warping is just not worth its comical inefficiency!
 
 **[CTC](https://distill.pub/2017/ctc/)**
 
-- A speech recognition model takes audio $X$, splits it into $T$ frames and at each frame outputs a probability distribution $p_t(\cdot | X)$ over a vocabulary $V$ that includes a special blank token $\epsilon$. The goal is to produce a transcript $Y = \{ y_1, y_2, ... y_N \}$. The problem is that we don't know which frames correspond to which tokens. Training with ordinary cross-entropy would require a label for each frame, which is normally not present. Phoneme duration varies with the speaker's speed, emotion and accent, so the model may emit the same token over several consecutive frames. Many frame-level token sequences, which are referred to as alignments, can therefore correspond to the same transcript when a function $B$ merges consecutively repeated tokens and removes blanks.
+A speech recognition model takes audio $X$, splits it into $T$ frames and at each frame outputs a probability distribution $p_t(\cdot | X)$ over a vocabulary $V$ that includes a special blank token $\epsilon$. The goal is to produce a transcript $Y = \{ y_1, y_2, ... y_N \}$. The problem is that we don't know which frames correspond to which tokens. Training with ordinary cross-entropy would require a label for each frame, which is normally not present. Phoneme duration varies with the speaker's speed, emotion and accent, so the model may emit the same token over several consecutive frames. Many frame-level token sequences, which are referred to as alignments, can therefore correspond to the same transcript when a function $B$ merges consecutively repeated tokens and removes blanks.
 
-- CTC maximizes the probability of the transcript by summing the probability of each token over time, for all possible valid alignments. The loss is $-\log p(Y | X)$ and the product over $t$ is valid because CTC asummes frame outputs are conditionally independent from $X$.
+CTC maximizes the probability of the transcript being outputted by summing the probability of each token over time, for all possible valid alignments. The loss is $-\log p(Y | X)$ and the product over $t$ is valid because CTC asummes frame outputs are conditionally independent from $X$.
 
 $$p(Y | X) = \sum_{A \in A_{X, Y}} \prod_{t = 1}^{T} p_t(a_t | x_t) \qquad A_{X, Y} = \{ A \in V^T : B(A) = Y\}$$
 
@@ -81,6 +83,4 @@ Each cell in the grid contains $\alpha$, the total probability of all paths that
 **Icefall Zipformer implementation**
 - Using [torch.jit](https://residentmario.github.io/pytorch-training-performance-guide/jit.html) to speed up training, presumably after they've ironed out all the bugs.
 - There's a clear difference between regular forward and streaming forward. What is it?
-- Skimming through icefall's code, there is a clear difference between what they do and what the paper describes (ex: stride for the first convolution in ConvEmbed). The best way to understand a paper is to read it and the authors code!
-- Each encoder layer has a different embedding dimension, so each layer either truncates the input or pads it to reach its own internal embedding size. I'm quite shocked that you can get away with that....
-- Using feature masks to mask out random embedding values between dimension 256 and dimension 384 during training. Is this just a form of location specific dropout?
+- Each encoder layer has a different embedding dimension, so each layer either truncates the input or pads it to reach its own internal embedding size. You can get away with that.
