@@ -4,6 +4,8 @@ from pathlib import Path
 from torch.utils.data import Dataset
 from torch.nn.utils.rnn import pad_sequence
 
+# Convert an audio sample into a mel spectrogram of shape time x frequency. Using
+# these default parameters, 1 second of audio will correspond to 101 time frames.
 def load_audio_sample(audio_path, sample_rate=16000, n_mels=80,
                      n_fft=512, win_len_ms=25, hop_len_ms=10, eps=1e-8):
     # Load audio samples, convert it to a MEL spectrogram
@@ -11,19 +13,20 @@ def load_audio_sample(audio_path, sample_rate=16000, n_mels=80,
     hop_len_samples = int(hop_len_ms * sample_rate / 1000)
 
     audio, _ = librosa.load(audio_path, sr=sample_rate)
-    spec = librosa.feature.melspectrogram(
+    spec = librosa.feature.melspectrogram( # shape is originally F x T
         y=audio, sr=sample_rate, n_fft=n_fft, n_mels=n_mels, fmax=sample_rate // 2,
-        hop_length=hop_len_samples, win_length=win_len_samples)
+        hop_length=hop_len_samples, win_length=win_len_samples, center=True)
 
     # Log normalize (mean and std of each mel band over time)
     log_spec = torch.log(torch.from_numpy(spec) + eps)
     mean = log_spec.mean(dim=1, keepdim=True)
     std = log_spec.std(dim=1, keepdim=True)
     z_spec = (log_spec - mean) / (std + eps)
-    return z_spec.T.contiguous() # Spectrograms are now T x F
+    return z_spec.T.contiguous()
 
-def spec_augment(spec, n_f_masks=2, max_f_mask=0.1,
-                n_t_masks=2, max_t_mask=0.3, eps=1e-8):
+# Taken from [SpecAugment](https://arxiv.org/pdf/1904.08779)
+def spec_augment(spec, n_f_masks=2, max_f_mask=0.2,
+                n_t_masks=1, max_t_mask=0.15, eps=1e-8):
     t_len, f_len = spec.shape
 
     # Frequency masking
@@ -66,17 +69,20 @@ class LibriSpeech(Dataset):
 
     def __getitem__(self, idx):
         audio_path, text = self.samples[idx]
+        # For now the vocabulary will be limited to ASCII characters 1-255
         tokens = torch.tensor(list(text.encode("ascii")), dtype=torch.long)
         spec = load_audio_sample(audio_path)
         if self.is_train:
             spec = spec_augment(spec)
         return spec, tokens
 
+# Pad spectrograms together in a batch and flatten transcripts
+# into one contiguous vector for use in the loss function.
 def collate_fn(batch):
     spectrograms, transcripts = zip(*batch)
-    spec_lens = torch.tensor([s.shape[0] for s in spectrograms])
-    transcript_lens = torch.tensor([len(t) for t in transcripts])
-    padded_specs = pad_sequence(spectrograms, batch_first=True, padding_value=0.0)
-    padded_transcripts = pad_sequence(transcripts, batch_first=True, padding_value=0)
-    return padded_specs, spec_lens, padded_transcripts, transcript_lens
+    specs = pad_sequence(spectrograms, batch_first=True, padding_value=0.0)
+    spec_lengths = torch.tensor([s.shape[0] for s in spectrograms])
+    txt = torch.cat(transcripts, dim=0).flatten()
+    txt_lengths = torch.tensor([len(t) for t in transcripts])
+    return specs, spec_lengths, txt, txt_lengths
 
