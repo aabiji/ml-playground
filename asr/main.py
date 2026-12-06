@@ -1,3 +1,4 @@
+import os
 import dataset
 import matplotlib.pyplot as plt
 import torch
@@ -30,18 +31,15 @@ Remember:
 class GRULayer(nn.Module):
     def __init__(self, F, E, B):
         super().__init__()
-        # Hidden state
-        self.h = nn.Parameter(torch.zeros(B, 1, E, dtype=torch.float32))
-
         # Input projection matrices
         self.W_z = nn.Parameter(torch.rand(E, F))
         self.W_r = nn.Parameter(torch.rand(E, F))
         self.W_h = nn.Parameter(torch.rand(E, F))
 
         # Biases
-        self.b_z = nn.Parameter(torch.rand(1, E))
-        self.b_r = nn.Parameter(torch.rand(1, E))
-        self.b_h = nn.Parameter(torch.rand(1, E))
+        self.b_z = nn.Parameter(torch.rand(E, 1))
+        self.b_r = nn.Parameter(torch.rand(E, 1))
+        self.b_h = nn.Parameter(torch.rand(E, 1))
 
         # Gate matrices
         self.U_z = nn.Parameter(torch.rand(E, E))
@@ -49,21 +47,18 @@ class GRULayer(nn.Module):
         self.U_h = nn.Parameter(torch.rand(E, E))
 
     # x: input shape = Batch size x Input Embedding dimension
-    def forward(self, x):
-        # FIXME: these shapes are completely wrong...
+    def forward(self, x, h):
         # Update gate
-        print(x.shape, (x @ self.W_z + self.h @ self.U_z).shape, self.b_z.shape)
-        z = (x @ self.W_z + self.h @ self.U_z + self.b_z).sigmoid()
+        z = torch.sigmoid(self.W_z @ x.T + self.U_z @ h + self.b_z)
         # Reset gate
-        r = (x @ self.W_r + self.h @ self.U_r + self.b_r).sigmoid()
+        r = torch.sigmoid(self.W_r @ x.T + self.U_r @ h + self.b_r)
         # Candidate hidden state
-        m = (x @ self.W_h + (r * self.h) @ self.U_h + self.b_h).tanh()
-        # Update hidden state
-        self.h = (1 - z) * self.h + z * m
-        return self.h.clone()
+        m = torch.tanh(self.W_h @ x.T + self.U_h @ (r * h) + self.b_h)
+        # Updated hidden state
+        return (1 - z) * h + z * m
 
 """
-Input:  B x T x F, batched spectrograms
+Input:  T x B x F, batched spectrograms
 Output: (T/4) x B x C, logarithmized probability distribution over the
                        outputted token for each downsampled input time frame
 - B = batch size
@@ -101,6 +96,7 @@ class BaselineGRU(nn.Module):
     def forward(self, x):
         x = self.downsample(x)
         x = self.embed(x)
+        x = x.permute(1, 0, 2) # B x T x E -> T x B x E for convenience
 
         # At each time step, each layer takes as input the previous
         # layer's output and the layer's previous hidden state. ex:
@@ -109,17 +105,16 @@ class BaselineGRU(nn.Module):
         #  a  →  a  →  a
         #  ↑     ↑     ↑
         # x_1   x_2   x_3
-        B, T, E = x.shape
-        probs = torch.zeros(T, B, E)
+        T, B, E = x.shape
+        states = torch.zeros(len(self.layers), T, E, B, dtype=torch.float32)
 
         for t in range(T):
-            layer_out = x[:, t, :].clone()
-            print(layer_out.shape, x.shape)
-            for layer in self.layers:
-                layer_out = layer(layer_out)
-            output[t] = layer_out
+            for i, layer in enumerate(self.layers):
+                current_state = states[i, t] if t == 0 else states[i, t - 1]
+                layer_input = x[t] if i == 0 else states[i - 1, t]
+                states[i, t] = layer(layer_input, current_state)
 
-        return F.log_softmax(probs, dim=-1)
+        return F.log_softmax(states[-1].permute(0, 2, 1), dim=-1)
 
 
 epochs, batch_size = 10, 2
@@ -127,6 +122,7 @@ mel_freqs, embed_dim, vocab_size, n_layers = 80, 64, 255, 4
 dataset_folder = ".cache/LibriSpeech/dev-clean"
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+dataset.seed_everything(67)
 librispeech = dataset.LibriSpeech(dataset_folder, True)
 loader = DataLoader(dataset=librispeech, batch_size=batch_size,
                     shuffle=True, collate_fn=dataset.collate_fn)
@@ -144,7 +140,7 @@ for epoch in range(epochs):
         specs, spec_lengths, txts, txt_lengths = batch
         specs, spec_lengths = specs.to(device), spec_lengths.to(device)
         txts, txt_lengths = txts.to(device), txt_lengths.to(device)
-        optimizer.zero_grad()
+        optimizer.zero_grad(set_to_none=True)
 
         prediction = model(specs)
         print(prediction.shape)

@@ -1,8 +1,17 @@
+import os
 import torch
 import librosa
 from pathlib import Path
 from torch.utils.data import Dataset
 from torch.nn.utils.rnn import pad_sequence
+
+def seed_everything(seed):
+    os.environ["PYTHONHASHSEED"] = f"{seed}"
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cuda.benchmark = True
 
 # Convert an audio sample into a mel spectrogram of shape time x frequency. Using
 # these default parameters, 1 second of audio will correspond to 101 time frames.

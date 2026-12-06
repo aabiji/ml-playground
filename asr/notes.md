@@ -7,6 +7,7 @@
    - [Understanding LSTMs](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)
    - [Gated Recurrent Networks](https://d2l.ai/chapter_recurrent-modern/lstm.html)
    - [Squeezeformer](https://arxiv.org/pdf/2206.00888)
+   - [Don’t Just “Throw Adam at It”: Misunderstanding Adam Will Cost You](https://towardsdatascience.com/dont-just-throw-adam-at-it-misunderstanding-adam-will-cost-you/)
    - Improved data pipeline: load samples from librispeech, convert to mel spectrogram,
                              apply specaugment to spectrograms, normalize spectrograms,
                              pad spectrograms together for batched processing
