@@ -4,10 +4,32 @@ import torch.nn.init as init
 from torch.utils.data import TensorDataset, DataLoader
 from torch.optim.lr_scheduler import StepLR
 import torch.nn.functional as F
-
 import numpy as np
 import matplotlib.pyplot as plt
-import local_datasets
+import struct
+
+def load_mnist(train_input_path, train_label_path, test_input_path, test_label_path):
+    inputs, labels = [], []
+
+    for path in [train_input_path, test_input_path]:
+        with open(path, "rb") as file:
+            _, size = struct.unpack(">II", file.read(8))
+            height, width = struct.unpack(">II", file.read(8))
+            buf = np.frombuffer(file.read(), dtype=np.dtype(np.uint8).newbyteorder(">"))
+            buf = np.reshape(buf, (size, height * width))
+            tensor = torch.tensor(buf, dtype=torch.float32)
+            inputs.append(tensor / 255.0)
+
+    for path in [train_label_path, test_label_path]:
+        with open(path, "rb") as file:
+            _, size = struct.unpack(">II", file.read(8))
+            buf = np.frombuffer(file.read(), dtype=np.dtype(np.uint8).newbyteorder(">"))
+            tensor = torch.tensor(buf, dtype=torch.long)
+            one_hot = F.one_hot(tensor, num_classes=10)
+            labels.append(one_hot.float())
+
+    return inputs[0], labels[0], inputs[1], labels[1]
+
 
 class Model(nn.Module):
     def __init__(self, d_i, d_k, d_o, num_hidden, dropout):
@@ -70,7 +92,7 @@ def train_model(model, loader, x_test, y_test, epochs, lr):
 
     return errors
 
-x_train, y_train, x_test, y_test = local_datasets.load_mnist(
+x_train, y_train, x_test, y_test = load_mnist(
     "../data/mnist/train-images.idx3-ubyte",
     "../data/mnist/train-labels.idx1-ubyte",
     "../data/mnist/t10k-images.idx3-ubyte",
