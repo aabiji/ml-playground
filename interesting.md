@@ -1,4 +1,5 @@
 - Curious about optimizers: has something like ScaledAdam been applied to other problems?
+  - Can we get a better intuition for what Adam's hyperparameters are?
   - [AdamW](https://arxiv.org/pdf/1711.05101)
   - [u-µP](https://arxiv.org/pdf/2407.17465v3)
 
